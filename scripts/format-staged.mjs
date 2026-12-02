@@ -39,7 +39,12 @@ const baseSettings = {
   trimTrailingWhitespace: true,
 };
 
+/** @typedef {{ span: { start: number, length: number }, newText: string }} TextChange */
+/** @typedef {Array<[number, number]>} LineRanges */
+
+/** @type {Map<string, any>} The example's `typescript` module, untyped at the root. */
 const typescriptCache = new Map();
+/** @param {string} example */
 function loadTypescript(example) {
   if (!typescriptCache.has(example)) {
     const manifest = path.join(root, example, 'package.json');
@@ -51,6 +56,7 @@ function loadTypescript(example) {
   return typescriptCache.get(example);
 }
 
+/** @param {string} relative */
 function exampleFor(relative) {
   const owner = examples.find((example) => relative.startsWith(`${example}/`));
   if (owner) return owner;
@@ -63,12 +69,14 @@ function exampleFor(relative) {
 }
 
 // 1-based inclusive line ranges added or changed in the index for `relative`.
+/** @param {string} relative @returns {LineRanges} */
 function stagedLineRanges(relative) {
   const diff = execFileSync(
     'git',
     ['diff', '--cached', '--no-color', '--no-ext-diff', '--unified=0', '--', relative],
     { cwd: root, encoding: 'utf8' },
   );
+  /** @type {LineRanges} */
   const ranges = [];
   for (const match of diff.matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm)) {
     const start = Number(match[1]);
@@ -83,6 +91,7 @@ function stagedLineRanges(relative) {
 // indents them from the opening bracket. Keep a deeper space indent when it
 // is at most one level past the previous non-blank line's indent or its last
 // opening bracket; fix tabs, odd indents and anything further off.
+/** @param {string} text @param {TextChange} edit */
 function isStyleIndentChange(text, edit) {
   const { start, length } = edit.span;
   const lineStart = text.lastIndexOf('\n', start - 1) + 1;
@@ -104,22 +113,24 @@ function isStyleIndentChange(text, edit) {
   return current.length > suggested.length && current.length <= limit;
 }
 
+/** @param {any} ts @param {string} fileName @param {string} text @param {LineRanges} ranges */
 function formatRanges(ts, fileName, text, ranges) {
   const host = {
     getCompilationSettings: () => ({ allowJs: true }),
     getScriptFileNames: () => [fileName],
     getScriptVersion: () => '1',
-    getScriptSnapshot: (name) =>
+    getScriptSnapshot: (/** @type {string} */ name) =>
       name === fileName ? ts.ScriptSnapshot.fromString(text) : undefined,
     getCurrentDirectory: () => root,
     getDefaultLibFileName: () => 'lib.d.ts',
-    fileExists: (name) => name === fileName,
-    readFile: (name) => (name === fileName ? text : undefined),
+    fileExists: (/** @type {string} */ name) => name === fileName,
+    readFile: (/** @type {string} */ name) => (name === fileName ? text : undefined),
   };
   const service = ts.createLanguageService(host, ts.createDocumentRegistry());
   const lineStarts = ts.computeLineStarts(text);
-  const offset = (line) => (line - 1 < lineStarts.length ? lineStarts[line - 1] : text.length);
+  const offset = (/** @type {number} */ line) => (line - 1 < lineStarts.length ? lineStarts[line - 1] : text.length);
 
+  /** @type {TextChange[]} */
   const edits = [];
   for (const [first, last] of ranges) {
     const start = offset(first);

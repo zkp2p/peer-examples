@@ -8,7 +8,9 @@
     "node": ">=22.22.1"
   },
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "lint": "node scripts/lint-root.mjs",
+    "test:hook": "node scripts/test-deleted-import.mjs"
   },
   "devDependencies": {
     "husky": "^9.1.7",
