@@ -11,7 +11,8 @@
   "scripts": {
     "dev": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/*.test.ts"
+    "test": "node --import tsx --test src/*.test.ts",
+    "lint": "tsc --noEmit --noUnusedLocals --allowUnreachableCode false --allowUnusedLabels false --noImplicitReturns --noFallthroughCasesInSwitch --noImplicitOverride --incremental --tsBuildInfoFile node_modules/.cache/lint.tsbuildinfo"
   },
   "dependencies": {
     "@zkp2p/sdk": "0.16.0",

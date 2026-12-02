@@ -1,0 +1,25 @@
+{
+  // Root contributor tooling only. Each example has its own tsconfig.json.
+  // `npm run lint` type-checks these JS files through JSDoc with an installed
+  // example's TypeScript and @types/node (see scripts/lint-root.mjs).
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "incremental": true,
+    "tsBuildInfoFile": "node_modules/.cache/lint.tsbuildinfo"
+  },
+  "include": [".lintstagedrc.mjs", "scripts"]
+}
