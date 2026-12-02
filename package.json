@@ -1,0 +1,17 @@
+{
+  "name": "peer-examples-tooling",
+  "private": true,
+  "description": "Contributor tooling only (git hooks, formatting). Each example keeps its own dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.1"
+  },
+  "scripts": {
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3"
+  }
+}
