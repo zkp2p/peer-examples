@@ -108,6 +108,31 @@ try {
   check(untracked.status === 0, `hook accepts untracking a doc beside a source edit (${untracked.ms} ms)`, untracked.output);
   check(readFileSync(path.join(repo, doc), 'utf8') === docText, 'untracked doc keeps its local-only edits');
 
+  // Positive: a name with a double quote and a space reaches the formatter
+  // intact. Staged lines are formatted in the index; an unstaged hunk stays
+  // unstaged and unformatted.
+  const quoted = `${example}/src/say "hi" now.ts`;
+  const quotedPath = path.join(repo, quoted);
+  const padding = '//\n'.repeat(4);
+  writeFileSync(quotedPath, `export const quotedA={a:1}\n${padding}`);
+  run('git', ['add', '--', quoted]);
+  appendFileSync(quotedPath, 'export const quotedB={b:2}\n');
+  const quotedCommit = commit('quoted file name');
+  check(quotedCommit.status === 0, `hook accepts a quoted file name (${quotedCommit.ms} ms)`, quotedCommit.output);
+  const formatted = `export const quotedA = { a: 1 }\n${padding}`;
+  check(run('git', ['show', `HEAD:${quoted}`]) === formatted, 'quoted file is formatted in the index');
+  check(readFileSync(quotedPath, 'utf8') === `${formatted}export const quotedB={b:2}\n`, 'its unstaged line stays unformatted on disk');
+  check(run('git', ['diff', '--name-only', '-z']) === `${quoted}\0`, 'its unstaged line stays unstaged');
+
+  // Negative: a type error in the quoted file is linted and rejected.
+  writeFileSync(quotedPath, `${formatted}export const quotedC: number = 'x'\n`);
+  run('git', ['add', '--', quoted]);
+  const quotedBefore = state();
+  const quotedError = commit('quoted file type error');
+  check(quotedError.status !== 0 && /say "hi" now\.ts[^\n]*TS2322/.test(quotedError.output), 'hook rejects a type error in a quoted file', quotedError.output);
+  check(state() === quotedBefore, 'index, worktree and HEAD are unchanged');
+  run('git', ['reset', '--quiet', '--hard']);
+
   // Negative: root tooling is linted, not just formatted.
   appendFileSync(path.join(repo, 'scripts', 'format-staged.mjs'), 'const unusedRootLocal = 1;\n');
   run('git', ['add', '--', 'scripts/format-staged.mjs']);

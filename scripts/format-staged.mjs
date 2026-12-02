@@ -10,6 +10,8 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const examples = ['branded-extension', 'mpp-merchant-cashout'];
+// Rewritten wholesale by branded-extension/scripts/rebrand.mjs.
+const generated = /\.generated\.ts$/;
 
 const baseSettings = {
   baseIndentSize: 0,
@@ -157,6 +159,9 @@ let changed = 0;
 for (const file of process.argv.slice(2)) {
   const absolute = path.resolve(file);
   const relative = path.relative(root, absolute).split(path.sep).join('/');
+  if (generated.test(relative)) continue;
+  // A mangled path would otherwise look like a file with no staged lines.
+  if (!existsSync(absolute)) throw new Error(`Staged file not found: ${relative}`);
   const ranges = stagedLineRanges(relative);
   if (ranges.length === 0) continue;
   const ts = loadTypescript(exampleFor(relative));
