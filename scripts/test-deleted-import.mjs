@@ -75,12 +75,28 @@ try {
   const accepted = commit(`delete ${deletedFile} with importers`);
   check(accepted.status === 0, `hook accepts deletion with importers (${accepted.ms} ms)`, accepted.output);
 
-  // Positive: an ordinary source edit.
+  // Positive: an ordinary source edit while the formatter config is being edited.
   const revenue = `${example}/src/revenue.ts`;
+  const config = '.lintstagedrc.mjs';
+  const configPath = path.join(repo, config);
+  const originalConfig = readFileSync(configPath, 'utf8');
+  const incompleteConfig = `${originalConfig}\nexport const draft = {\n`;
+  writeFileSync(configPath, incompleteConfig);
   appendFileSync(path.join(repo, revenue), '// hook regression\n');
   run('git', ['add', '--', revenue]);
   const edited = commit('source edit');
-  check(edited.status === 0, `hook accepts a source edit (${edited.ms} ms)`, edited.output);
+  check(edited.status === 0, `hook accepts a source edit with an unfinished unstaged config (${edited.ms} ms)`, edited.output);
+  check(run('git', ['show', `HEAD:${config}`]) === originalConfig, 'the committed config is unchanged');
+  check(readFileSync(configPath, 'utf8') === incompleteConfig, 'the unstaged config edit is preserved');
+
+  // Negative: a clean worktree config does not mask a broken staged config.
+  run('git', ['add', '--', config]);
+  writeFileSync(configPath, originalConfig);
+  const configBefore = state();
+  const invalidConfig = commit('incomplete staged config');
+  check(invalidConfig.status !== 0 && /Failed to read config from file/.test(invalidConfig.output), 'hook rejects an unfinished staged config', invalidConfig.output);
+  check(state() === configBefore, 'index, worktree and HEAD are unchanged');
+  run('git', ['restore', '--staged', '--', config]);
 
   // Negative: a staged import whose export exists only as an unstaged edit in
   // another file (lint-staged leaves that file's worktree copy in place).

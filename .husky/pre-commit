@@ -1,2 +1,11 @@
-npx lint-staged
+# lint-staged loads its config before hiding unstaged changes. Use the active
+# index so an unfinished worktree config cannot affect an unrelated commit.
+dir=$(mktemp -d node_modules/.lint-staged-config.XXXXXX)
+trap 'rm -rf "$dir"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+config="$dir/.lintstagedrc.mjs"
+git cat-file blob :.lintstagedrc.mjs >"$config"
+npx lint-staged --config "$config"
 node scripts/check-staged.mjs
